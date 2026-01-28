@@ -1,0 +1,67 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: microservices
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  payment:
+    build:
+      context: .
+      dockerfile: microservices/payment/Dockerfile
+    ports:
+      - "3001:3001"
+    environment:
+      APPLICATION_PORT: 3001
+      DATA_SOURCE_URL: "root:root@tcp(mysql:3306)/microservices?charset=utf8&parseTime=True&loc=Local"
+      ENV: development
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  shipping:
+    build:
+      context: .
+      dockerfile: microservices/shipping/Dockerfile
+    ports:
+      - "3002:3002"
+    environment:
+      APPLICATION_PORT: 3002
+      DATA_SOURCE_URL: "root:root@tcp(mysql:3306)/microservices?charset=utf8&parseTime=True&loc=Local"
+      ENV: development
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  order:
+    build:
+      context: .
+      dockerfile: microservices/order/Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      APPLICATION_PORT: 3000
+      DATA_SOURCE_URL: "root:root@tcp(mysql:3306)/microservices?charset=utf8&parseTime=True&loc=Local"
+      PAYMENT_SERVICE_URL: "payment:3001"
+      SHIPPING_SERVICE_URL: "shipping:3002"
+      ENV: development
+    depends_on:
+      mysql:
+        condition: service_healthy
+      payment:
+        condition: service_started
+      shipping:
+        condition: service_started
+
+volumes:
+  mysql_data:

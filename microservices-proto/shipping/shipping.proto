@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package shipping;
+
+option go_package = "github.com/heitor-sales/microservices-proto/golang/shipping";
+
+service ShippingService {
+  rpc CreateShipping (CreateShippingRequest) returns (CreateShippingResponse);
+}
+
+// O pedido de envio recebe os itens
+message CreateShippingRequest {
+  string order_id = 1;
+  repeated ShippingItem items = 2; // Lista de itens
+}
+
+message ShippingItem {
+    string product_code = 1;
+    int32 quantity = 2;
+    float unit_price = 3;
+}
+
+// A resposta inclui os dias de entrega
+message CreateShippingResponse {
+    string status = 1;
+    int64 delivery_days = 2;
+}
